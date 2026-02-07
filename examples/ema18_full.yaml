@@ -1,0 +1,129 @@
+database:
+  host: "${PG_HOST}"
+  port: "${PG_PORT}"
+  dbname: "${PG_DB}"
+  user: "${PG_USER}"
+  password: "${PG_PASS}"
+  schema: "public"
+  read_batch_size: 5000
+
+stock_pool:
+  mode: "full"
+  tickers: null
+  industries: null
+  custom_definition_path: null
+  multi_stock_groups: null
+
+time_range:
+  start: "2020-01-01"
+  end: "2020-12-31"
+  frequency: "1d"
+  trading_calendar: null
+
+indicator_params:
+  ema:
+    window: 18
+    decay: null
+  rsi:
+    window: 14
+    upper: 70
+    lower: 30
+  kdj:
+    n: 9
+    k: 3
+    d: 3
+  atr:
+    window: 14
+    multiplier: 2.0
+  rvol:
+    window: 30
+  boll:
+    window: 20
+    band_width: 2.0
+  macd_fast:
+    window: 12
+  macd_slow:
+    window: 26
+  macd_signal:
+    window: 9
+
+strategy:
+  name: "sma_cross"
+  params:
+    fast_window: 10
+    slow_window: 30
+    volume_filter_key: "RVOL30"
+    volume_min: 1.0
+  dsl_rules:
+    entry: "(PRICE.close > EMA.value)"
+    exit: "(PRICE.close < EMA.value)"
+
+matching:
+  fee_rate: 1.0
+  slippage: 5.0
+  t_plus_one: true
+  limit_move_extension: null
+  halt_adjustment: null
+  partial_fill: true
+
+position_control:
+  mode: "fixed_ratio"
+  base_value: 1.0
+  per_stock_capital: 100000.0
+  max_position_ratio: 1.0
+  cash_buffer_ratio: 0.0
+  rebalancing_cycle: null
+  pyramid: null
+
+risk_control:
+  atr_multiplier: 0.0
+  max_drawdown: -0.1
+  take_profit: 0.0
+  time_stop: 0
+  time_take: 0
+
+price_model:
+  model: "open"
+  slippage_bps: 5.0
+  fee_bps: 1.0
+  min_commission: 5.0
+  stamp_duty_bps: 10.0
+
+broker:
+  limit_rule:
+    rule: "auto"
+    check_mode: "close"
+    carry_forward_days: 2
+
+gpu:
+  enabled: true
+  prefer_fp64: false
+  streams: 2
+  batch_size_stocks: 64
+  max_shared_memory: null
+  occupancy_target: null
+
+charts:
+  grid_rows: 3
+  grid_cols: 1
+  subplot_width: "1200px"
+  subplot_height: "320px"
+  dual_axis: false
+  theme: "light"
+  indicators_on_chart: "SMA,EMA,RSI,KDJ,CCI,MACD,ATR,BOLL"
+
+export:
+  output_dir: "exports/${RUN_ID}"
+  csv: true
+  json: true
+  parquet: false
+
+logging:
+  level: "INFO"
+  directory: "logs/${RUN_ID}"
+  rotation: "1 day"
+
+runtime:
+  mode: "backtest"
+  checkpoint_path: null
+  resume_flag: false

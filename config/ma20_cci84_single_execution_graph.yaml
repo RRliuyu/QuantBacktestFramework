@@ -1,0 +1,383 @@
+database: # database 段
+  host: "${PG_HOST}" # host
+  port: "${PG_PORT}" # port
+  dbname: "${PG_DB}" # dbname
+  user: "${PG_USER}" # user
+  password: "${PG_PASS}" # password
+  schema: "public" # schema
+  read_batch_size: 2000 # read_batch_size
+  stocklist_local_path: "data/sample_stocklist.csv" # stocklist_local_path
+  market_data_local_dir: "data/sample_prices" # market_data_local_dir
+#
+stock_pool: # stock_pool 段
+  # mode: 必填，大小写不敏感
+  # full: 使用 Stocklist 全量 ts_code
+  # industry: 按 industries 列表过滤（完全匹配）
+  # custom: 读取 custom_definition_path 中 SQL，取第一列为股票代码
+  # single: tickers 必须且仅 1 只
+  # multi: tickers 至少 1 只
+  mode: "full" # mode
+  tickers: # single/multi 模式必填，格式如 000001.SZ，空列表会报错
+    # - "000001.SZ"
+  industries: # industry 模式必填，完全匹配 Stocklist 的 industry 列
+    # - "银行"
+  custom_definition_path: null # custom 模式必填，SQL 文件路径，取第一列为股票代码
+  multi_stock_groups: null # 预留，当前未接入逻辑
+time_range: # time_range 段
+  start: "2015-01-01" # start
+  end: "2025-12-31" # end
+  frequency: "1d" # frequency
+  trading_calendar: null # trading_calendar
+#
+indicator_params: # indicator_params 段
+  ema: # ema 段
+    window: 20 # window
+    decay: null # decay
+  rsi: # rsi 段
+    window: 14 # window
+    upper: 70 # upper
+    lower: 30 # lower
+  kdj: # kdj 段
+    n: 9 # n
+    k: 3 # k
+    d: 3 # d
+  atr: # atr 段
+    window: 14 # window
+    multiplier: 2.0 # multiplier
+  rvol: # rvol 段
+    window: 20 # window
+  boll: # boll 段
+    window: 20 # window
+    band_width: 2.0 # band_width
+  macd_fast: # macd_fast 段
+    window: 12 # window
+  macd_slow: # macd_slow 段
+    window: 26 # window
+  macd_signal: # macd_signal 段
+    window: 9 # window
+  cci: # cci 段
+    window: 84 # window
+    constant: 0.015 # constant
+#
+  sma: # sma 段
+    window: 20 # window
+#
+  wma: # wma 段
+    window: 20 # window
+#
+  stoch: # stoch 段
+    window: 14 # window
+    k: 3 # k
+    d: 3 # d
+#
+  adx: # adx 段
+    window: 14 # window
+#
+  roc: # roc 段
+    window: 12 # window
+#
+  obv: # obv 段
+    enabled: true # enabled
+#
+  mfi: # mfi 段
+    window: 14 # window
+#
+  vwap: # vwap 段
+    enabled: true # enabled
+#
+  state_machine: # state_machine 段
+    enabled: false # enabled
+    sma_windows: # sma_windows 段
+      - 20 # 列表项
+      - 50 # 列表项
+      - 200 # 列表项
+    slope_window: 20 # slope_window
+    trend_gap_threshold: 0.03 # trend_gap_threshold
+    slope_threshold: 0.015 # slope_threshold
+strategy: # strategy 段
+  name: "sma_cross" # name
+  description: "四分支 MA20+CCI84 状态机，跟随 0/20/80/100% 仓位节奏" # description
+  params: # params 段
+    fast_window: 1 # fast_window
+    slow_window: 20 # slow_window
+    price_key: "PRICE.close" # price_key
+    confirmation: 0 # confirmation
+    volume_filter_key: "RVOL20" # volume_filter_key
+    volume_min: 1.0 # volume_min
+  dsl_rules: # dsl_rules 段
+    entry: | # entry
+      only_flat & ( # 说明
+        ( # 说明
+          (PRICE.close > SMA) & # 说明
+          (PRICE.close.lag1 <= SMA.lag1) & # 说明
+          (CCI.value < 100) & (CCI.value >= -99) # 说明
+        ) | # 说明
+        ( # 说明
+          (CCI.value >= 100) & # 说明
+          (CCI.value.lag1 < 100) & # 说明
+          (PRICE.close <= SMA) # 说明
+        ) | # 说明
+        ( # 说明
+          (PRICE.close > SMA) & # 说明
+          (CCI.value >= 100) & # 说明
+          ( # 说明
+            (PRICE.close.lag1 <= SMA.lag1) | # 说明
+            (CCI.value.lag1 < 100) # 说明
+          ) # 说明
+        ) | # 说明
+        ( # 说明
+          (CCI.value >= -100) & # 说明
+          (CCI.value < 100) & # 说明
+          (CCI.value.lag1 < -100) # 说明
+        ) # 说明
+      ) # 说明
+    exit: | # exit
+      ( # 说明
+        (PRICE.close < SMA) & # 说明
+        (PRICE.close.lag1 >= SMA.lag1) # 说明
+      ) | # 说明
+      ( # 说明
+        (CCI.value < 100) & # 说明
+        (CCI.value.lag1 >= 100) # 说明
+      ) | # 说明
+      ( # 说明
+        (CCI.value < -100) & # 说明
+        (CCI.value.lag1 >= -100) # 说明
+      ) # 说明
+#
+matching: # matching 段
+  fee_rate: 1.0 # fee_rate
+  slippage: 5.0 # slippage
+  t_plus_one: false # t_plus_one
+  limit_move_extension: null # limit_move_extension
+  halt_adjustment: null # halt_adjustment
+  partial_fill: true # partial_fill
+#
+position_control: # position_control 段
+  mode: "ma20_cci_state" # mode
+  base_value: 1.0 # base_value
+  per_stock_capital: 100000.0 # per_stock_capital
+  state_machine: # state_machine 段
+    ma_indicator_key: "SMA" # ma_indicator_key
+    cci_indicator_key: "CCI.value" # cci_indicator_key
+    ma_portion: 0.2 # ma_portion
+    cci_portion: 0.8 # cci_portion
+    cci_high_level: 100.0 # cci_high_level
+    cci_low_level: -100.0 # cci_low_level
+    cci_mid_floor: -99.0 # cci_mid_floor
+#
+execution_graph: # execution_graph 段
+  title: "MA20+CCI84 四分支执行图" # title
+  initial_state: "flat" # initial_state
+  signal_basis: # signal_basis 段
+    price: "PRICE.close" # price
+    ma: "SMA(20)" # ma
+    cci: "CCI(84)" # cci
+  execution_conventions: # execution_conventions 段
+    - "所有触发与监测条件均以当日收盘价确认，过滤盘中噪音" # 列表项
+    - "次日开盘前需复核昨日触发条件，若任一条件失效则取消对应买入动作" # 列表项
+    - "买入动作统一在次日开盘一次性完成" # 列表项
+    - "卖出与减仓动作在信号确认后实时执行" # 列表项
+    - "每一分支的买入只执行一次；补仓仅在双信号同时满足时触发" # 列表项
+  states: # states 段
+    - id: "flat" # 列表项
+      label: "空仓待持" # label
+      position_ratio: 0.0 # position_ratio
+      description: "策略启动与清仓后的默认节点，账户保持全现金" # description
+      transitions: # transitions 段
+        - branch: "B1" # 列表项
+          name: "仅 MA20 站上" # name
+          trigger: "收盘价首次站上 MA20，CCI84 处于 [-99,+99) 区间" # trigger
+          formula: "(PRICE.close > SMA) & (PRICE.close.lag1 <= SMA.lag1) & (CCI.value < 100) & (CCI.value >= -99)" # formula
+          action: "次日开盘复核 MA20/CCI 仍有效时买入总资金的 20%，若复核失败则回归空仓" # action
+          next_state: "ma20_leg" # next_state
+        - branch: "B2" # 列表项
+          name: "仅 CCI84 ≥ +100" # name
+          trigger: "CCI84 收盘首次站上 +100，且价格尚未站上 MA20" # trigger
+          formula: "(CCI.value >= 100) & (CCI.value.lag1 < 100) & (PRICE.close <= SMA)" # formula
+          action: "次日开盘复核 CCI≥+100 仍成立时买入总资金的 80%，若失效则继续空仓监测" # action
+          next_state: "cci_leg" # next_state
+        - branch: "B3" # 列表项
+          name: "双信号同步满足" # name
+          trigger: "收盘价站上 MA20 且 CCI84 ≥ +100，同时满足任一跨越条件" # trigger
+          formula: "(PRICE.close > SMA) & (CCI.value >= 100) & ((PRICE.close.lag1 <= SMA.lag1) | (CCI.value.lag1 < 100))" # formula
+          action: "次日开盘复核双信号后直接买入 100% 仓位，若任一失效则等待新的触发" # action
+          next_state: "full" # next_state
+        - branch: "B4" # 列表项
+          name: "CCI84 极值反弹" # name
+          trigger: "CCI84 从 < -100 区间回升至 [-99,+99]（尚未站上 +100）" # trigger
+          formula: "(CCI.value >= -100) & (CCI.value < 100) & (CCI.value.lag1 < -100)" # formula
+          action: "次日开盘确认 CCI 仍在 [-99,+99] 区间后买入总资金 80%，若再次跌破 -100 则取消" # action
+          next_state: "cci_leg" # next_state
+    - id: "ma20_leg" # 列表项
+      label: "20% 仓位" # label
+      position_ratio: 0.2 # position_ratio
+      description: "仅凭 MA20 站上所得的 20% 筹码，用于等待 CCI 补强或 MA 失效" # description
+      monitoring: # monitoring 段
+        - "监测1: 收盘价是否跌破 MA20" # 列表项
+        - "监测2: CCI84 是否回升至 ≥ +100" # 列表项
+      transitions: # transitions 段
+        - branch: "M1" # 列表项
+          name: "MA20 失效" # name
+          trigger: "收盘价跌破 MA20" # trigger
+          formula: "(PRICE.close < SMA) & (PRICE.close.lag1 >= SMA.lag1)" # formula
+          action: "实时卖出全部 20% 仓位，回归空仓" # action
+          next_state: "flat" # next_state
+        - branch: "M2" # 列表项
+          name: "CCI84 补强" # name
+          trigger: "CCI84 站上 +100" # trigger
+          formula: "(CCI.value >= 100) & (CCI.value.lag1 < 100)" # formula
+          action: "实时买入剩余 80% 资金，切换为满仓" # action
+          next_state: "full" # next_state
+    - id: "cci_leg" # 列表项
+      label: "80% 仓位" # label
+      position_ratio: 0.8 # position_ratio
+      description: "CCI84 单信号或极值反弹得到的 80% 仓位，等待价格配合或指标回落" # description
+      monitoring: # monitoring 段
+        - "监测1: CCI84 是否回落至 < +100" # 列表项
+        - "监测2: 收盘价是否站上 MA20" # 列表项
+        - "监测3: CCI84 是否再次跌破 -100" # 列表项
+      transitions: # transitions 段
+        - branch: "C1" # 列表项
+          name: "CCI84 失效" # name
+          trigger: "CCI84 从 ≥ +100 回落至 < +100" # trigger
+          formula: "(CCI.value < 100) & (CCI.value.lag1 >= 100)" # formula
+          action: "实时卖出持仓 80%，回到空仓待持" # action
+          next_state: "flat" # next_state
+        - branch: "C2" # 列表项
+          name: "MA20 补强" # name
+          trigger: "收盘价站上 MA20" # trigger
+          formula: "(PRICE.close > SMA) & (PRICE.close.lag1 <= SMA.lag1)" # formula
+          action: "实时买入剩余 20%，进入满仓状态" # action
+          next_state: "full" # next_state
+        - branch: "C3" # 列表项
+          name: "CCI84 再度跌破 -100" # name
+          trigger: "CCI84 从 ≥ -100 再次跌入 < -100 区域" # trigger
+          formula: "(CCI.value < -100) & (CCI.value.lag1 >= -100)" # formula
+          action: "实时卖出全部 80% 仓位，回归空仓待持" # action
+          next_state: "flat" # next_state
+    - id: "full" # 列表项
+      label: "满仓" # label
+      position_ratio: 1.0 # position_ratio
+      description: "双信号共振或补仓完成后的 100% 仓位状态，重点监控 MA20 与 CCI84 退潮" # description
+      monitoring: # monitoring 段
+        - "情况1: 仅 MA20 跌破（CCI84 仍 ≥ +100）" # 列表项
+        - "情况2: 仅 CCI84 < +100（MA20 仍站上）" # 列表项
+        - "情况3: MA20 与 CCI84 同时跌破" # 列表项
+        - "情况4: 无信号跌破则维持满仓" # 列表项
+        - "情况5/5.1/5.2: CCI84 掉入 ≤ -101 区间后的特殊处理" # 列表项
+      transitions: # transitions 段
+        - branch: "F1" # 列表项
+          name: "仅 MA20 跌破" # name
+          trigger: "价格自上而下跌破 MA20，CCI84 仍 ≥ +100" # trigger
+          formula: "(PRICE.close < SMA) & (PRICE.close.lag1 >= SMA.lag1) & (CCI.value >= 100)" # formula
+          action: "实时卖出 20%，保留 80%（转入 CCI 仓位）" # action
+          next_state: "cci_leg" # next_state
+        - branch: "F2" # 列表项
+          name: "仅 CCI84 回落" # name
+          trigger: "CCI84 从 ≥ +100 回落至 < +100，且价格仍站上 MA20" # trigger
+          formula: "(CCI.value < 100) & (CCI.value.lag1 >= 100) & (PRICE.close >= SMA)" # formula
+          action: "实时卖出 80%，保留 20%（转入 MA 仓位）" # action
+          next_state: "ma20_leg" # next_state
+        - branch: "F3" # 列表项
+          name: "双信号同时跌破" # name
+          trigger: "收盘价跌破 MA20，且 CCI84 < +100 同时成立" # trigger
+          formula: "(PRICE.close < SMA) & (CCI.value < 100)" # formula
+          action: "实时卖出 100%，回到空仓待持" # action
+          next_state: "flat" # next_state
+        - branch: "F5" # 列表项
+          name: "CCI84 极值坠落（≤ -101）" # name
+          trigger: "CCI84 跌入 ≤ -101 区间，但 MA20 仍未跌破" # trigger
+          formula: "(CCI.value <= -101) & (PRICE.close >= SMA)" # formula
+          action: "实时卖出 80%，仅保留 20% 给 MA20 监测使用" # action
+          next_state: "ma20_leg" # next_state
+        - branch: "F5.1" # 列表项
+          name: "极值修复后 MA20 跌破" # name
+          precondition: "需先经历 B4 或 F5，CCI84 已从极值回升至 [-99,+99]" # precondition
+          trigger: "CCI84 介于 [-99,+99] 且 MA20 跌破" # trigger
+          formula: "(PRICE.close < SMA) & (PRICE.close.lag1 >= SMA.lag1) & (CCI.value < 100) & (CCI.value >= -99)" # formula
+          action: "实时卖出 20%，切换为 80% 仓位，等待 CCI 重新站上 +100" # action
+          next_state: "cci_leg" # next_state
+        - branch: "F5.2" # 列表项
+          name: "CCI84 ≤ -101 且 MA20 同时失效" # name
+          trigger: "CCI84 滞留 ≤ -101，且价格同时跌破 MA20" # trigger
+          formula: "(CCI.value <= -101) & (PRICE.close < SMA)" # formula
+          action: "实时卖出全部仓位，回归空仓待持" # action
+          next_state: "flat" # next_state
+  core_rules: # core_rules 段
+    confirmation: "全部触发/监测基于当日收盘价，避免盘中噪音" # confirmation
+    buy_timing: "所有加仓买入在次日开盘价执行" # buy_timing
+    sell_timing: "所有减仓/清仓在信号确认后实时执行" # sell_timing
+    position_uniqueness: "相同分支的买入只触发一次，补仓仅在双信号同时满足时发生" # position_uniqueness
+#
+risk_control: # risk_control 段
+  atr_multiplier: 0.0 # atr_multiplier
+  max_drawdown: -0.25 # max_drawdown
+  take_profit: 0.0 # take_profit
+  time_stop: 0 # time_stop
+  time_take: 0 # time_take
+#
+price_model: # price_model 段
+  model: "open" # model
+  slippage_bps: 5.0 # slippage_bps
+  fee_bps: 1.0 # fee_bps
+  min_commission: 5.0 # min_commission
+  stamp_duty_bps: 10.0 # stamp_duty_bps
+#
+broker: # broker 段
+  limit_rule: # limit_rule 段
+    rule: "auto" # rule
+    check_mode: "close" # check_mode
+    carry_forward_days: 2 # carry_forward_days
+  lot_size: 100 # lot_size
+  order_execution_lag: 1 # order_execution_lag
+#
+gpu: # gpu 段
+  enabled: true # enabled
+  prefer_fp64: false # prefer_fp64
+  prefer_rule_gpu: true # prefer_rule_gpu
+  streams: 4 # streams
+  batch_size_stocks: 16 # batch_size_stocks
+  max_shared_memory: null # max_shared_memory
+  occupancy_target: null # occupancy_target
+#
+profiling: # profiling 段
+  position_warn_seconds: 2.0 # position_warn_seconds
+  equity_rebuild_warn_seconds: 3.0 # equity_rebuild_warn_seconds
+  performance_summary_warn_seconds: 1.5 # performance_summary_warn_seconds
+  position_workers: 4 # position_workers
+  matching_workers: 4 # matching_workers
+  broker_workers: 4 # broker_workers
+#
+charts: # charts 段
+  enabled: true # enabled
+  output_dir: "reports/${RUN_ID}" # output_dir
+  grid_rows: 2 # grid_rows
+  grid_cols: 1 # grid_cols
+  subplot_width: "1280px" # subplot_width
+  subplot_height: "360px" # subplot_height
+  dual_axis: true # dual_axis
+  theme: "light" # theme
+  indicators_on_chart: "SMA,EMA,CCI.value,RSI,KDJ,MACD" # indicators_on_chart
+  strategy_indicator_only: false # strategy_indicator_only
+#
+export: # export 段
+  output_dir: "exports/${RUN_ID}" # output_dir
+  csv: true # csv
+  json: false # json
+  parquet: false # parquet
+  trades_csv: true # trades_csv
+  equity_csv: false # equity_csv
+  summary_csv: false # summary_csv
+  summary_cn_csv: true # summary_cn_csv
+  metadata_json: false # metadata_json
+#
+logging: # logging 段
+  level: "INFO" # level
+  directory: "logs/${RUN_ID}" # directory
+  rotation: "1 day" # rotation
+#
+runtime: # runtime 段
+  mode: "backtest" # mode
+  checkpoint_path: null # checkpoint_path
+  resume_flag: false # resume_flag

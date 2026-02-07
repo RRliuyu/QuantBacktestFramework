@@ -1,0 +1,11 @@
+ts_code,symbol,name,area,industry,cnspell,market,list_date,act_name,act_ent_type,fullname,delist_date,is_hs,list_status,curr_type,exchange,enname
+000001.SZ,000001,平安银行,深圳,银行,payh,主板,1991-04-03,无实际控制人,无,平安银行股份有限公司,,S,L,CNY,SZSE,"Ping An Bank Co., Ltd."
+000002.SZ,000002,万科A,深圳,全国地产,wka,主板,1991-01-29,深圳市人民政府国有资产监督管理委员会,地方国企,万科企业股份有限公司,,S,L,CNY,SZSE,"China Vanke Co.,Ltd."
+000004.SZ,000004,*ST国华,深圳,软件服务,stgh,主板,1991-01-14,李映彤,民营企业,深圳国华网安科技股份有限公司,,N,L,CNY,SZSE,"Shenzhen Guohua Network Security Technology Co., Ltd."
+000006.SZ,000006,深振业A,深圳,区域地产,szya,主板,1992-04-27,深圳市人民政府国有资产监督管理委员会,地方国企,深圳市振业(集团)股份有限公司,,S,L,CNY,SZSE,"Shenzhen Zhenye(Group) Co., Ltd."
+000007.SZ,000007,全新好,深圳,其他商业,qxh,主板,1992-04-13,王玩虹,民营企业,深圳市全新好股份有限公司,,N,L,CNY,SZSE,"Shenzhen Quanxinhao Co.,Ltd."
+000008.SZ,000008,神州高铁,深圳,专用设备,szgt,主板,1990-06-01,中车株洲电力机车研究所有限公司,央企控股,神州高铁技术股份有限公司,,N,L,CNY,SZSE,"CRSC High-Tech Equipment Corp., Ltd."
+000009.SZ,000009,中国宝安,深圳,综合,zgba,主板,1991-06-25,姚振华,民营企业,中国宝安集团股份有限公司,,N,L,CNY,SZSE,"China Baoan Group Co., Ltd."
+000010.SZ,000010,*ST美丽,深圳,纺织服饰,stml,主板,1995-10-27,陈淑均,民营企业,美丽生态股份有限公司,,N,L,CNY,SZSE,"Meili Ecology & Environment Co., Ltd."
+000012.SZ,000012,南玻A,深圳,玻璃,ngba,主板,1991-02-08,信义玻璃控股有限公司,香港企业,中国南玻集团股份有限公司,,S,L,CNY,SZSE,"China Southern Glass Holding Co., Ltd."
+000016.SZ,000016,深康佳A,深圳,家用电器,skja,主板,1992-03-27,华侨城集团有限公司,央企控股,康佳集团股份有限公司,,S,L,CNY,SZSE,"KONKA Group Co., Ltd."

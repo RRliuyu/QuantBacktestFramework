@@ -1,0 +1,20 @@
+# Core numerical stack
+numpy>=1.26.4
+pandas>=2.2.2
+
+# GPU acceleration (NVIDIA driver 535.274.02 / CUDA 12.2)
+cupy-cuda12x>=13.3.0
+pycuda>=2024.1
+
+# Database + IO
+SQLAlchemy>=2.0.30
+psycopg2-binary>=2.9.9
+PyYAML>=6.0.2
+
+# Data vendor + reporting
+tushare>=1.4.13
+pyecharts>=2.0.5
+
+# Logging / progress utilities referenced in README
+loguru>=0.7.2
+tqdm>=4.66.5

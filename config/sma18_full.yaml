@@ -1,0 +1,198 @@
+database: # 数据库连接整体配置
+  host: "${PG_HOST}" # PG 主机名（环境变量）
+  port: "${PG_PORT}" # PG 端口（环境变量）
+  dbname: "${PG_DB}" # PG 数据库名（环境变量）
+  user: "${PG_USER}" # PG 用户名（环境变量）
+  password: "${PG_PASS}" # PG 密码（环境变量）
+  schema: "public" # 查询 schema
+  read_batch_size: 2000 # 数据库批量读取条数
+  stocklist_local_path: "data/sample_stocklist.csv" # Stocklist 本地 CSV 兜底
+  market_data_local_dir: "data/sample_prices" # 行情本地目录兜底
+# --- stock_pool ---
+stock_pool: # 股票池配置
+  # mode: 必填，大小写不敏感
+  # full: 使用 Stocklist 全量 ts_code
+  # industry: 按 industries 列表过滤（完全匹配）
+  # custom: 读取 custom_definition_path 中 SQL，取第一列为股票代码
+  # single: tickers 必须且仅 1 只
+  # multi: tickers 至少 1 只
+  mode: "industry" # 股票池模式
+  tickers: # single/multi 模式必填，格式如 000001.SZ，空列表会报错
+    # - "000001.SZ"
+  industries: # industry 模式必填，完全匹配 Stocklist 的 industry 列
+     - "银行"
+  custom_definition_path: null # custom 模式必填，SQL 文件路径，取第一列为股票代码
+  multi_stock_groups: null # 预留，当前未接入逻辑
+# --- time_range ---
+time_range: # 回测时间区间
+  start: "2015-01-01" # 回测起点
+  end: "2025-12-31" # 回测终点
+  frequency: "1d" # 数据频率
+  trading_calendar: null # 交易日历（预留）
+# --- indicator_params ---
+indicator_params: # 指标参数
+  sma: # SMA 指标
+    window: 18 # SMA 窗口
+  ema: # EMA 指标
+    window: 18 # EMA 窗口
+    decay: null # EMA 衰减（可选）
+  rsi: # RSI 指标
+    window: 14 # RSI 窗口
+    upper: 70 # RSI 超买阈值
+    lower: 30 # RSI 超卖阈值
+  kdj: # KDJ 指标
+    n: 9 # KDJ N
+    k: 3 # KDJ K 平滑
+    d: 3 # KDJ D 平滑
+  atr: # ATR 指标
+    window: 14 # ATR 窗口
+    multiplier: 2.0 # ATR 倍数
+  rvol: # 相对成交量指标
+    window: 18 # RVOL 窗口
+  boll: # 布林带指标
+    window: 18 # 布林带窗口
+    band_width: 2.0 # 布林带倍数
+  macd_fast: # MACD 快线
+    window: 12 # 快线窗口
+  macd_slow: # MACD 慢线
+    window: 26 # 慢线窗口
+  macd_signal: # MACD 信号线
+    window: 9 # 信号线窗口
+  wma: # WMA 指标
+    window: 20 # WMA 窗口
+  stoch: # STOCH 指标
+    window: 14 # STOCH 窗口
+    k: 3 # STOCH K 平滑
+    d: 3 # STOCH D 平滑
+  adx: # ADX 指标
+    window: 14 # ADX 窗口
+  roc: # ROC 指标
+    window: 12 # ROC 窗口
+  cci: # CCI 指标
+    window: 20 # CCI 窗口
+    constant: 0.015 # CCI 常数
+  obv: # OBV 指标
+    enabled: true # 是否启用
+  mfi: # MFI 指标
+    window: 14 # MFI 窗口
+  vwap: # VWAP 指标
+    enabled: true # 是否启用
+  state_machine: # 状态机指标集
+    enabled: false # 是否启用
+    sma_windows: # 额外 SMA 窗口列表
+      - 20 # SMA20
+      - 50 # SMA50
+      - 200 # SMA200
+    slope_window: 20 # 斜率窗口
+    trend_gap_threshold: 0.03 # 趋势间隔阈值
+    slope_threshold: 0.015 # 斜率阈值
+# --- strategy ---
+strategy: # 策略配置
+  name: "sma_cross" # 策略名称
+  description: "股价站上 SMA18 时全仓买入，跌破 SMA18 时全仓卖出" # 策略描述
+  params: # 策略参数
+    price_key: "PRICE.close" # 价格字段
+    fast_window: 1 # 快线窗口
+    slow_window: 18 # 慢线窗口
+    confirmation: 0 # 确认周期
+    volume_filter_key: "RVOL18" # 成交量过滤字段
+    volume_min: 1.0 # 最小成交量阈值
+  dsl_rules: # 交易规则
+    entry: "(PRICE.close > SMA)" # 入场条件
+    exit: "(PRICE.close < SMA)" # 出场条件
+# --- matching ---
+matching: # 撮合配置
+  fee_rate: 1.0 # 手续费费率
+  slippage: 5.0 # 滑点
+  t_plus_one: false # T+1 开关
+  limit_move_extension: null # 涨跌停扩展（预留）
+  halt_adjustment: null # 停牌调整（预留）
+  partial_fill: true # 是否允许部分成交
+# --- position_control ---
+position_control: # 仓位控制
+  mode: "fixed_ratio" # 仓位模式
+  base_value: 1.0 # 基准仓位
+  per_stock_capital: 100000.0 # 单股资金上限
+# --- execution_graph ---
+execution_graph: # 执行状态机图
+  title: "SMA18 全仓切换" # 图标题
+  initial_state: "flat" # 初始状态
+  signal_basis: # 信号基准字段
+    price: "PRICE.close" # 价格字段
+    ma: "SMA(18)" # 均线字段
+  execution_conventions: # 执行约定
+    - "信号基于当日收盘价确认" # 约定 1
+    - "买入在次日开盘执行，卖出实时落实" # 约定 2
+  states: # 状态列表
+    - id: "flat" # 状态 ID
+      label: "空仓" # 状态名称
+      position_ratio: 0.0 # 仓位比例
+      transitions: # 状态迁移
+        - branch: "enter_full" # 分支 ID
+          name: "站上 SMA18" # 迁移名称
+          trigger: "PRICE.close > SMA" # 触发条件
+          formula: "(PRICE.close > SMA)" # 触发表达式
+          action: "次日开盘全仓买入" # 执行动作
+          next_state: "full" # 下一个状态
+    - id: "full" # 状态 ID
+      label: "满仓" # 状态名称
+      position_ratio: 1.0 # 仓位比例
+      transitions: # 状态迁移
+        - branch: "exit_full" # 分支 ID
+          name: "跌破 SMA18" # 迁移名称
+          trigger: "PRICE.close < SMA" # 触发条件
+          formula: "(PRICE.close < SMA)" # 触发表达式
+          action: "实时全仓卖出" # 执行动作
+          next_state: "flat" # 下一个状态
+# --- risk_control ---
+risk_control: # 风险控制
+  atr_multiplier: 0.0 # ATR 止损倍数
+  max_drawdown: -0.25 # 最大回撤阈值
+  take_profit: 0.0 # 止盈阈值
+  time_stop: 0 # 时间止损
+  time_take: 0 # 时间止盈
+# --- price_model ---
+price_model: # 成交价模型
+  model: "open" # 成交价模式
+  slippage_bps: 5.0 # 滑点（bps）
+  fee_bps: 1.0 # 手续费（bps）
+  min_commission: 5.0 # 最低手续费
+  stamp_duty_bps: 10.0 # 印花税（bps）
+# --- broker ---
+broker: # 券商撮合规则
+  limit_rule: # 涨跌停规则
+    rule: "auto" # 规则模式
+    check_mode: "close" # 检查价类型
+    carry_forward_days: 2 # 停牌顺延天数
+  lot_size: 100 # 交易手数
+  order_execution_lag: 1 # 订单执行延迟
+# --- gpu ---
+gpu: # GPU 加速配置
+  enabled: true # 是否启用 GPU
+  prefer_fp64: false # 是否偏好 FP64
+  prefer_rule_gpu: true # 规则计算是否用 GPU
+  streams: 4 # CUDA streams 数
+  batch_size_stocks: 16 # 批量股票数量
+  max_shared_memory: null # 共享内存上限（可选）
+  occupancy_target: null # 目标占用率（可选）
+# --- profiling ---
+profiling: # 性能分析
+  position_warn_seconds: 2.0 # 仓位计算警告秒数
+  equity_rebuild_warn_seconds: 3.0 # 资金曲线重建警告秒数
+  performance_summary_warn_seconds: 1.5 # 绩效统计警告秒数
+  position_workers: 4 # 仓位线程数
+  matching_workers: 4 # 撮合线程数
+  broker_workers: 4 # 券商线程数
+# --- charts ---
+charts: # 图表输出
+  enabled: false # 是否输出图表
+  output_dir: "reports/${RUN_ID}" # 图表输出目录
+  grid_rows: 2 # 子图行数
+  grid_cols: 1 # 子图列数
+  subplot_width: "1280px" # 子图宽度
+  subplot_height: "360px" # 子图高度
+
+runtime: # 运行模式
+  mode: "backtest" # backtest/state_machine_trend_range
+  checkpoint_path: null # 断点路径（可选）
+  resume_flag: false # 是否从断点恢复

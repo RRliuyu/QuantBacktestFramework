@@ -1,0 +1,15 @@
+python main.py --config-path config/ma20_cci84_full.yaml    
+python main.py --config-path config/sma18_full.yaml
+python main.py --config-path config/sma18_industry.yaml
+python main.py --config-path config/sma18_single.yaml
+
+
+ubuntu:
+python main.py --config-path config/sma18_full.yaml --pg-host 127.0.0.1 --pg-port 5432 --pg-db postgres --pg-user postgres --pg-pass liuyudims83
+
+
+
+ python -m report.evaluate_cli --runs-root exports --out evaluation/latest
+# 或者单个 run_dir
+python -m report.evaluate_cli --run-dir exports/<RUN_ID> --out evaluation/latest
+

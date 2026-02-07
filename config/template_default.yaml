@@ -1,0 +1,166 @@
+database: # database 段
+  host: "SET_BY_CLI" # host
+  port: null # port
+  dbname: "SET_BY_CLI" # dbname
+  user: "SET_BY_CLI" # user
+  password: "SET_BY_CLI" # password
+  schema: "SET_BY_CLI" # schema
+  read_batch_size: null # read_batch_size
+  stocklist_local_path: null # stocklist_local_path
+  market_data_local_dir: null # market_data_local_dir
+#
+pg: # pg 段
+  host: null # host
+  port: null # port
+  db: null # db
+  user: null # user
+  pass: null # pass
+  schema: null # schema
+  auto_detect_wsl: null # auto_detect_wsl
+#
+stock_pool: # stock_pool 段
+  # mode: 必填，大小写不敏感
+  # full: 使用 Stocklist 全量 ts_code
+  # industry: 按 industries 列表过滤（完全匹配）
+  # custom: 读取 custom_definition_path 中 SQL，取第一列为股票代码
+  # single: tickers 必须且仅 1 只
+  # multi: tickers 至少 1 只
+  mode: "full" # mode
+  tickers: # single/multi 模式必填，格式如 000001.SZ，空列表会报错
+    # - "000001.SZ"
+  industries: # industry 模式必填，完全匹配 Stocklist 的 industry 列
+    # - "银行"
+  custom_definition_path: null # custom 模式必填，SQL 文件路径，取第一列为股票代码
+  multi_stock_groups: null # 预留，当前未接入逻辑
+time_range: # time_range 段
+  start: "SET_BY_CLI" # start
+  end: "SET_BY_CLI" # end
+  frequency: "SET_BY_CLI" # frequency
+  trading_calendar: "SET_BY_CLI" # trading_calendar
+#
+indicator_params: # indicator_params 段
+  ema: # ema 段
+    window: null # window
+    decay: null # decay
+  wma: # wma 段
+    window: null # window
+  rsi: # rsi 段
+    window: null # window
+    upper: null # upper
+    lower: null # lower
+  kdj: # kdj 段
+    n: null # n
+    k: null # k
+    d: null # d
+  stoch: # stoch 段
+    window: null # window
+    k: null # k
+    d: null # d
+  atr: # atr 段
+    window: null # window
+    multiplier: null # multiplier
+  adx: # adx 段
+    window: null # window
+  roc: # roc 段
+    window: null # window
+  obv: # obv 段
+    enabled: null # enabled
+  mfi: # mfi 段
+    window: null # window
+  vwap: # vwap 段
+    enabled: null # enabled
+  rvol: # rvol 段
+    window: null # window
+  custom: # custom 段
+    definitions: null # definitions
+#
+  sma: # sma 段
+    window: 20 # window
+#
+  cci: # cci 段
+    window: 20 # window
+    constant: 0.015 # constant
+#
+  boll: # boll 段
+    window: 20 # window
+    band_width: 2.0 # band_width
+#
+  macd_fast: # macd_fast 段
+    window: 12 # window
+#
+  macd_slow: # macd_slow 段
+    window: 26 # window
+#
+  macd_signal: # macd_signal 段
+    window: 9 # window
+#
+  state_machine: # state_machine 段
+    enabled: false # enabled
+    sma_windows: # sma_windows 段
+      - 20 # 列表项
+      - 50 # 列表项
+      - 200 # 列表项
+    slope_window: 20 # slope_window
+    trend_gap_threshold: 0.03 # trend_gap_threshold
+    slope_threshold: 0.015 # slope_threshold
+strategy: # strategy 段
+  dsl_rules: "SET_BY_CLI" # dsl_rules
+  weight_scheme: "SET_BY_CLI" # weight_scheme
+  failover_behavior: "SET_BY_CLI" # failover_behavior
+#
+matching: # matching 段
+  fee_rate: null # fee_rate
+  slippage: null # slippage
+  t_plus_one: "SET_BY_CLI" # t_plus_one
+  limit_move_extension: "SET_BY_CLI" # limit_move_extension
+  halt_adjustment: "SET_BY_CLI" # halt_adjustment
+  partial_fill: "SET_BY_CLI" # partial_fill
+#
+position_control: # position_control 段
+  per_stock_capital: null # per_stock_capital
+  max_position_ratio: null # max_position_ratio
+  cash_buffer_ratio: null # cash_buffer_ratio
+  rebalancing_cycle: null # rebalancing_cycle
+#
+gpu: # gpu 段
+  enabled: "SET_BY_CLI" # enabled
+  prefer_fp64: "SET_BY_CLI" # prefer_fp64
+  prefer_rule_gpu: "SET_BY_CLI" # prefer_rule_gpu
+  streams: null # streams
+  batch_size_stocks: null # batch_size_stocks
+  max_shared_memory: null # max_shared_memory
+  occupancy_target: null # occupancy_target
+#
+charts: # charts 段
+  grid_rows: null # grid_rows
+  grid_cols: null # grid_cols
+  subplot_width: null # subplot_width
+  subplot_height: null # subplot_height
+  dual_axis: "SET_BY_CLI" # dual_axis
+  theme: "SET_BY_CLI" # theme
+  indicators_on_chart: null # indicators_on_chart
+#
+export: # export 段
+  output_dir: "SET_BY_CLI" # output_dir
+  csv: "SET_BY_CLI" # csv
+  json: "SET_BY_CLI" # json
+  parquet: "SET_BY_CLI" # parquet
+#
+logging: # logging 段
+  level: null # level
+  directory: null # directory
+  file: null # file
+  rotation: null # rotation
+#
+runtime: # runtime 段
+  mode: "SET_BY_CLI" # mode
+  checkpoint_path: "SET_BY_CLI" # checkpoint_path
+  resume_flag: "SET_BY_CLI" # resume_flag
+#
+profiling: # profiling 段
+  position_warn_seconds: null # position_warn_seconds
+  equity_rebuild_warn_seconds: null # equity_rebuild_warn_seconds
+  performance_summary_warn_seconds: null # performance_summary_warn_seconds
+  position_workers: null # position_workers
+  matching_workers: null # matching_workers
+  broker_workers: null # broker_workers

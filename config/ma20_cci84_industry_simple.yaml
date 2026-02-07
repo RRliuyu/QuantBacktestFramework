@@ -1,0 +1,225 @@
+database: # database 段
+  host: "${PG_HOST}" # host
+  port: "${PG_PORT}" # port
+  dbname: "${PG_DB}" # dbname
+  user: "${PG_USER}" # user
+  password: "${PG_PASS}" # password
+  schema: "public" # schema
+  read_batch_size: 2000 # read_batch_size
+  stocklist_local_path: "data/sample_stocklist.csv" # stocklist_local_path
+  market_data_local_dir: "data/sample_prices" # market_data_local_dir
+#
+stock_pool: # stock_pool 段
+  # mode: 必填，大小写不敏感
+  # full: 使用 Stocklist 全量 ts_code
+  # industry: 按 industries 列表过滤（完全匹配）
+  # custom: 读取 custom_definition_path 中 SQL，取第一列为股票代码
+  # single: tickers 必须且仅 1 只
+  # multi: tickers 至少 1 只
+  mode: "full" # mode
+  tickers: # single/multi 模式必填，格式如 000001.SZ，空列表会报错
+    # - "000001.SZ"
+  industries: # industry 模式必填，完全匹配 Stocklist 的 industry 列
+    # - "银行"
+  custom_definition_path: null # custom 模式必填，SQL 文件路径，取第一列为股票代码
+  multi_stock_groups: null # 预留，当前未接入逻辑
+time_range: # time_range 段
+  start: "2015-01-01" # start
+  end: "2025-12-31" # end
+  frequency: "1d" # frequency
+  trading_calendar: null # trading_calendar
+#
+indicator_params: # indicator_params 段
+  ema: # ema 段
+    window: 20 # window
+    decay: null # decay
+  rsi: # rsi 段
+    window: 14 # window
+    upper: 70 # upper
+    lower: 30 # lower
+  kdj: # kdj 段
+    n: 9 # n
+    k: 3 # k
+    d: 3 # d
+  atr: # atr 段
+    window: 14 # window
+    multiplier: 2.0 # multiplier
+  boll: # boll 段
+    window: 20 # window
+    band_width: 2.0 # band_width
+  macd_fast: # macd_fast 段
+    window: 12 # window
+  macd_slow: # macd_slow 段
+    window: 26 # window
+  macd_signal: # macd_signal 段
+    window: 9 # window
+  cci: # cci 段
+    window: 84 # window
+    constant: 0.015 # constant
+#
+  sma: # sma 段
+    window: 20 # window
+#
+  wma: # wma 段
+    window: 20 # window
+#
+  stoch: # stoch 段
+    window: 14 # window
+    k: 3 # k
+    d: 3 # d
+#
+  adx: # adx 段
+    window: 14 # window
+#
+  roc: # roc 段
+    window: 12 # window
+#
+  rvol: # rvol 段
+    window: 20 # window
+#
+  obv: # obv 段
+    enabled: true # enabled
+#
+  mfi: # mfi 段
+    window: 14 # window
+#
+  vwap: # vwap 段
+    enabled: true # enabled
+#
+  state_machine: # state_machine 段
+    enabled: false # enabled
+    sma_windows: # sma_windows 段
+      - 20 # 列表项
+      - 50 # 列表项
+      - 200 # 列表项
+    slope_window: 20 # slope_window
+    trend_gap_threshold: 0.03 # trend_gap_threshold
+    slope_threshold: 0.015 # slope_threshold
+strategy: # strategy 段
+  name: "ma20_cci_full_toggle" # name
+  description: "当收盘价 > MA20 且 CCI84 > 100 时全仓买入；当收盘价 < MA20 且 CCI84 < 100 时全仓卖出" # description
+  params: # params 段
+    price_key: "PRICE.close" # price_key
+    sma_key: "SMA" # sma_key
+    cci_key: "CCI.value" # cci_key
+    cci_upper: 100 # cci_upper
+    cci_lower: 100 # cci_lower
+#
+matching: # matching 段
+  fee_rate: 1.0 # fee_rate
+  slippage: 5.0 # slippage
+  t_plus_one: false # t_plus_one
+  limit_move_extension: null # limit_move_extension
+  halt_adjustment: null # halt_adjustment
+  partial_fill: true # partial_fill
+#
+position_control: # position_control 段
+  mode: "fixed_ratio" # mode
+  base_value: 1.0 # base_value
+  per_stock_capital: 100000.0 # per_stock_capital
+#
+execution_graph: # execution_graph 段
+  title: "MA20+CCI84 全仓切换" # title
+  initial_state: "flat" # initial_state
+  signal_basis: # signal_basis 段
+    price: "PRICE.close" # price
+    ma: "SMA(20)" # ma
+    cci: "CCI(84)" # cci
+  execution_conventions: # execution_conventions 段
+    - "所有触发以当日收盘价确认" # 列表项
+    - "次日开盘前复核，如果条件失效则取消指令" # 列表项
+    - "买入动作在次日开盘一次性完成" # 列表项
+    - "卖出动作在信号确认后实时执行" # 列表项
+  states: # states 段
+    - id: "flat" # 列表项
+      label: "空仓" # label
+      position_ratio: 0.0 # position_ratio
+      transitions: # transitions 段
+        - branch: "enter_full" # 列表项
+          name: "突破 MA20 且 CCI>100" # name
+          trigger: "PRICE.close > SMA 且 CCI.value > 100" # trigger
+          formula: "(PRICE.close > SMA) & (CCI.value > 100)" # formula
+          action: "次日开盘全仓买入" # action
+          next_state: "full" # next_state
+    - id: "full" # 列表项
+      label: "100% 仓位" # label
+      position_ratio: 1.0 # position_ratio
+      transitions: # transitions 段
+        - branch: "exit_full" # 列表项
+          name: "跌破 MA20 且 CCI<100" # name
+          trigger: "PRICE.close < SMA 且 CCI.value < 100" # trigger
+          formula: "(PRICE.close < SMA) & (CCI.value < 100)" # formula
+          action: "实时全仓卖出" # action
+          next_state: "flat" # next_state
+#
+risk_control: # risk_control 段
+  atr_multiplier: 0.0 # atr_multiplier
+  max_drawdown: -0.25 # max_drawdown
+  take_profit: 0.0 # take_profit
+  time_stop: 0 # time_stop
+  time_take: 0 # time_take
+#
+price_model: # price_model 段
+  model: "open" # model
+  slippage_bps: 5.0 # slippage_bps
+  fee_bps: 1.0 # fee_bps
+  min_commission: 5.0 # min_commission
+  stamp_duty_bps: 10.0 # stamp_duty_bps
+#
+broker: # broker 段
+  limit_rule: # limit_rule 段
+    rule: "auto" # rule
+    check_mode: "close" # check_mode
+    carry_forward_days: 2 # carry_forward_days
+  lot_size: 100 # lot_size
+  order_execution_lag: 1 # order_execution_lag
+#
+gpu: # gpu 段
+  enabled: true # enabled
+  prefer_fp64: false # prefer_fp64
+  prefer_rule_gpu: true # prefer_rule_gpu
+  streams: 4 # streams
+  batch_size_stocks: 16 # batch_size_stocks
+  max_shared_memory: null # max_shared_memory
+  occupancy_target: null # occupancy_target
+#
+profiling: # profiling 段
+  position_warn_seconds: 2.0 # position_warn_seconds
+  equity_rebuild_warn_seconds: 3.0 # equity_rebuild_warn_seconds
+  performance_summary_warn_seconds: 1.5 # performance_summary_warn_seconds
+  position_workers: 4 # position_workers
+  matching_workers: 4 # matching_workers
+  broker_workers: 4 # broker_workers
+#
+charts: # charts 段
+  enabled: yes # enabled
+  output_dir: "reports/${RUN_ID}" # output_dir
+  grid_rows: 2 # grid_rows
+  grid_cols: 1 # grid_cols
+  subplot_width: "1280px" # subplot_width
+  subplot_height: "360px" # subplot_height
+  dual_axis: false # dual_axis
+  theme: "light" # theme
+  indicators_on_chart: "SMA,CCI.value" # indicators_on_chart
+  strategy_indicator_only: true # strategy_indicator_only
+#
+export: # export 段
+  output_dir: "exports/${RUN_ID}" # output_dir
+  csv: true # csv
+  json: false # json
+  parquet: false # parquet
+  trades_csv: true # trades_csv
+  equity_csv: false # equity_csv
+  summary_csv: false # summary_csv
+  summary_cn_csv: true # summary_cn_csv
+  metadata_json: false # metadata_json
+#
+logging: # logging 段
+  level: "INFO" # level
+  directory: "logs/${RUN_ID}" # directory
+  rotation: "1 day" # rotation
+#
+runtime: # runtime 段
+  mode: "backtest" # mode
+  checkpoint_path: null # checkpoint_path
+  resume_flag: false # resume_flag
